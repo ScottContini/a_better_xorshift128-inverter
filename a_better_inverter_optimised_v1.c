@@ -162,45 +162,25 @@ compute_unknown_bits_of_3_state_values( uint64_t *L_1, uint64_t *R_1, uint64_t *
 
 }
 
-
-static inline uint64_t invert_right_xorshift(uint64_t y, int k) {
-    uint64_t x = 0;
-    for (int i = 63; i >= 0; --i) {
-        uint64_t bit = (y >> i) & 1ULL;
-        if (i + k <= 63) bit ^= (x >> (i + k)) & 1ULL;
-        x |= bit << i;
-    }
-    return x;
-}
-
-static inline uint64_t invert_left_xorshift(uint64_t y, int k) {
-    uint64_t x = 0;
-    for (int i = 0; i <= 63; ++i) {
-        uint64_t bit = (y >> i) & 1ULL;
-        if (i - k >= 0) bit ^= (x >> (i - k)) & 1ULL;
-        x |= bit << i;
-    }
-    return x;
-}
-
-// This function, xorshift128_back_step(), was generously provided by ChatGPT
+// This function, xorshift128_back_step(), was optimized by Mistsu
 void xorshift128_back_step(uint64_t *state0, uint64_t *state1) {
     // inputs are (new_state0, new_state1)
     uint64_t new_state0 = *state0;
     uint64_t new_state1 = *state1;
 
     uint64_t old_state1 = new_state0;
-    uint64_t u = new_state1 ^ old_state1 ^ (old_state1 >> 26);
+    uint64_t old_state0 = new_state1 ^ old_state1 ^ (old_state1 >> 26);
 
     // Invert: u = old0 ^ (old0 << 23) ^ (old0 >> 17)
-    uint64_t y1 = invert_right_xorshift(u, 17);
-    uint64_t old_state0 = invert_left_xorshift(y1, 23);
+    old_state0 ^= old_state0 >> 17;
+    old_state0 ^= old_state0 >> 34;
+
+    old_state0 ^= old_state0 << 23;
+    old_state0 ^= old_state0 << 46;
 
     *state0 = old_state0;
     *state1 = old_state1;
 }
-
-
 
 // Given two outputs x0 and x1, find all seeds that generated them (up to MAX_SOLUTIONS).
 // Returns the number of solutions found
@@ -414,4 +394,3 @@ main(int argc, char **argv) {
 
     return 0;
 }
-
